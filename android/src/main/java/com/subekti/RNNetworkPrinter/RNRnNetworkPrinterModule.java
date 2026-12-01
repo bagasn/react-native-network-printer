@@ -50,11 +50,8 @@ public class RNRnNetworkPrinterModule extends ReactContextBaseJavaModule {
       Runnable runnable = new Runnable() {
           @Override
           public void run() {
-              Socket sock = null;
-              try {
-                  sock = new Socket(ipPrinter, 9100);
-                  DataOutputStream out = new DataOutputStream(sock.getOutputStream());
 
+              try {
                   ReadableMap config = (pCommands != null && pCommands.hasKey("config") && !pCommands.isNull("config"))
                           ? pCommands.getMap("config")
                           : null;
@@ -77,53 +74,64 @@ public class RNRnNetworkPrinterModule extends ReactContextBaseJavaModule {
                   StringBuilder builder = new StringBuilder();
                   if (data != null) {
                       for (int i = 0; i < data.size(); i++) {
-                          ReadableMap item = data.getMap(i);
-                          ReadableArray lines = (item != null && item.hasKey("lines") && !item.isNull("lines"))
-                                  ? item.getArray("lines")
-                                  : null;
+                          Socket sock = null;
+                        try {
+                            sock = new Socket(ipPrinter, 9100);
+                            DataOutputStream out = new DataOutputStream(sock.getOutputStream());
 
-                          if (lines != null) {
-                              out.write(TscCommand.sizeBymm(paperSize, paperHeight));
-                              out.write(TscCommand.cls());
+                            ReadableMap item = data.getMap(i);
+                            ReadableArray lines = (item != null && item.hasKey("lines") && !item.isNull("lines"))
+                                    ? item.getArray("lines")
+                                    : null;
 
-                              int lineColumnY = 0;
-                              for (int j = 0; j < lines.size(); j++) {
-                                  String lineText = lines.isNull(j) ? "" : lines.getString(j);
-                                  builder.append(lineText).append("\n");
+                            if (lines != null) {
+                                out.write(TscCommand.sizeBymm(paperSize, paperHeight));
+                                out.write(TscCommand.cls());
 
-                                  out.write(TscCommand.text(
-                                          Math.round(((float) offsetX / 2)),
-                                          offsetY + lineColumnY,
-                                          fontSize,
-                                          0,
-                                          1,
-                                          1,
-                                          "" + lineText
-                                  ));
+                                int lineColumnY = 0;
+                                for (int j = 0; j < lines.size(); j++) {
+                                    String lineText = lines.isNull(j) ? "" : lines.getString(j);
+                                    builder.append(lineText).append("\n");
 
-                                  int addY = 25;
-                                  if ("1".equals(fontSize)) {
-                                      addY = 15;
-                                  }
-                                  lineColumnY += addY;
-                              }
+                                    out.write(TscCommand.text(
+                                            Math.round(((float) offsetX / 2)),
+                                            offsetY + lineColumnY,
+                                            fontSize,
+                                            0,
+                                            1,
+                                            1,
+                                            "" + lineText
+                                    ));
 
-                              out.write(TscCommand.print(1, 1));
-                          }
+                                    int addY = 25;
+                                    if ("1".equals(fontSize)) {
+                                        addY = 15;
+                                    }
+                                    lineColumnY += addY;
+                                }
+
+                                out.write(TscCommand.print(1, 1));
+                            }
+
+                            out.flush();
+                            sock.close();
+
+                        } catch (Exception e) {
+                            Log.e("NetworkPrintLabel", e.toString(), e);
+                            if (sock != null && !sock.isClosed()) {
+                                try {
+                                    sock.close();
+                                } catch (IOException ignored) {}
+                            }
+                        }
+                        Thread.sleep(250);
                       }
                   }
                   Log.d("FUCKYOU", builder.toString());
 
-                  out.flush();
-                  sock.close();
                   callback.invoke(null, "Success");
               }  catch (Exception e) {
                   Log.e("NETWORK-LABEL", "ERROR", e);
-                  if (sock != null && !sock.isClosed()) {
-                      try {
-                          sock.close();
-                      } catch (IOException ignored) {}
-                  }
                   callback.invoke(e.toString(), null);
               }
           }
@@ -131,6 +139,95 @@ public class RNRnNetworkPrinterModule extends ReactContextBaseJavaModule {
       executorService.execute(runnable);
   }
 
+    @ReactMethod
+    public void PrintLabel2(String ip, ReadableMap commands, Callback cb) {
+        final String ipPrinter = ip;
+        final Callback callback = cb;
+        final ReadableMap pCommands = commands;
+
+        Runnable runnable = new Runnable() {
+            @Override
+            public void run() {
+                Socket sock = null;
+                try {
+                    sock = new Socket(ipPrinter, 9100);
+                    DataOutputStream out = new DataOutputStream(sock.getOutputStream());
+
+                    ReadableMap config = (pCommands != null && pCommands.hasKey("config") && !pCommands.isNull("config"))
+                            ? pCommands.getMap("config")
+                            : null;
+
+                    int paperSize = (config != null && config.hasKey("paperSize") && !config.isNull("paperSize"))
+                            ? config.getInt("paperSize") : 58;
+                    int paperHeight = (config != null && config.hasKey("paperHeight") && !config.isNull("paperHeight"))
+                            ? config.getInt("paperHeight") : 30;
+                    int offsetX = (config != null && config.hasKey("xOffset") && !config.isNull("xOffset"))
+                            ? config.getInt("xOffset") : 50;
+                    int offsetY = (config != null && config.hasKey("yOffset") && !config.isNull("yOffset"))
+                            ? config.getInt("yOffset") : 30;
+                    String fontSize = (config != null && config.hasKey("fontSize") && !config.isNull("fontSize"))
+                            ? config.getString("fontSize") : "TSS24.BF2";
+
+                    ReadableArray data = (pCommands != null && pCommands.hasKey("data") && !pCommands.isNull("data"))
+                            ? pCommands.getArray("data")
+                            : null;
+
+                    StringBuilder builder = new StringBuilder();
+                    if (data != null) {
+                        for (int i = 0; i < data.size(); i++) {
+                            ReadableMap item = data.getMap(i);
+                            ReadableArray lines = (item != null && item.hasKey("lines") && !item.isNull("lines"))
+                                    ? item.getArray("lines")
+                                    : null;
+
+                            if (lines != null) {
+                                out.write(TscCommand.sizeBymm(paperSize, paperHeight));
+                                out.write(TscCommand.cls());
+
+                                int lineColumnY = 0;
+                                for (int j = 0; j < lines.size(); j++) {
+                                    String lineText = lines.isNull(j) ? "" : lines.getString(j);
+                                    builder.append(lineText).append("\n");
+
+                                    out.write(TscCommand.text(
+                                            Math.round(((float) offsetX / 2)),
+                                            offsetY + lineColumnY,
+                                            fontSize,
+                                            0,
+                                            1,
+                                            1,
+                                            "" + lineText
+                                    ));
+
+                                    int addY = 25;
+                                    if ("1".equals(fontSize)) {
+                                        addY = 15;
+                                    }
+                                    lineColumnY += addY;
+                                }
+
+                                out.write(TscCommand.print(1, 1));
+                            }
+                        }
+                    }
+                    Log.d("FUCKYOU", builder.toString());
+
+                    out.flush();
+                    sock.close();
+                    callback.invoke(null, "Success");
+                }  catch (Exception e) {
+                    Log.e("NETWORK-LABEL", "ERROR", e);
+                    if (sock != null && !sock.isClosed()) {
+                        try {
+                            sock.close();
+                        } catch (IOException ignored) {}
+                    }
+                    callback.invoke(e.toString(), null);
+                }
+            }
+        };
+        executorService.execute(runnable);
+    }
   @ReactMethod
   public void Print(String ip, ReadableArray commands, Callback cb) {
     final String ipPrinter = ip;
